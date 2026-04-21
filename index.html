@@ -1,0 +1,501 @@
+<div id="cookie-game-app" class="cookie-game-wrapper">
+  <style>
+    /* Reset & Base Styles */
+    .cookie-game-wrapper {
+      max-width: 640px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 24px 16px;
+      box-sizing: border-box;
+      background-color: #FFFBF0; /* Pastel Cream */
+      border-radius: 16px;
+      font-family: 'Sarabun', 'Helvetica Neue', Arial, sans-serif;
+      color: #5A4A4A;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.06);
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .cookie-game-wrapper * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* Typography */
+    .cookie-game-title {
+      font-size: 24px;
+      font-weight: bold;
+      color: #FF9B9B; /* Pastel Pink */
+      margin: 0 0 8px 0;
+    }
+    .cookie-game-sit {
+      font-size: 16px;
+      margin: 0 0 4px 0;
+    }
+    .cookie-game-mis {
+      font-size: 16px;
+      font-weight: bold;
+      color: #5BAE93; /* Mint-ish Green */
+      margin: 0 0 20px 0;
+    }
+
+    /* Controls */
+    .cookie-game-top-bar {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+    }
+    .cookie-game-btn-mute {
+      background: #eee;
+      border: none;
+      border-radius: 50%;
+      width: 36px;
+      height: 36px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      transition: background 0.2s;
+    }
+    .cookie-game-btn-mute:hover {
+      background: #e0e0e0;
+    }
+
+    /* Game Area */
+    .cookie-game-board {
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+      flex-wrap: nowrap;
+      margin: 32px 0;
+    }
+
+    .cookie-game-plate {
+      width: 88px;
+      height: 88px;
+      background-color: #E0F4EA; /* Pastel Mint */
+      border: 4px solid #BCE3CF;
+      border-radius: 50%;
+      display: flex;
+      flex-wrap: wrap;
+      align-content: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 10px;
+      position: relative;
+      box-shadow: inset 0 4px 8px rgba(0,0,0,0.05);
+      transition: transform 0.3s, box-shadow 0.3s;
+    }
+
+    /* Cookie Styling */
+    .cookie-game-cookie {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #5c3a21 12%, transparent 13%), 
+                  radial-gradient(circle at 70% 40%, #5c3a21 10%, transparent 11%), 
+                  radial-gradient(circle at 50% 75%, #5c3a21 14%, transparent 15%), 
+                  #DEB887; /* Burlywood/Light Brown */
+      box-shadow: -1px -1px 2px rgba(0,0,0,0.1) inset, 0 2px 4px rgba(0,0,0,0.2);
+      cursor: grab;
+      touch-action: none; /* Prevent scroll on touch devices */
+      position: relative;
+      z-index: 10;
+      transition: transform 0.1s;
+    }
+    
+    .cookie-game-cookie:active {
+      cursor: grabbing;
+    }
+
+    .cookie-game-cookie.dragging {
+      position: fixed;
+      z-index: 9999;
+      pointer-events: none; /* Let pointer events pass through to plates */
+      box-shadow: 0 8px 16px rgba(0,0,0,0.3);
+      transform: scale(1.1);
+    }
+
+    /* Buttons */
+    .cookie-game-actions {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
+    .cookie-game-btn {
+      padding: 10px 24px;
+      border: none;
+      border-radius: 20px;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: transform 0.1s, background 0.2s;
+      font-family: inherit;
+    }
+    
+    .cookie-game-btn:active {
+      transform: scale(0.95);
+    }
+
+    .cookie-game-btn-primary {
+      background-color: #FFC4C4; /* Pastel Pink */
+      color: #5A4A4A;
+      box-shadow: 0 4px 0 #FFA6A6;
+    }
+    .cookie-game-btn-primary:hover { background-color: #FFB2B2; }
+
+    .cookie-game-btn-secondary {
+      background-color: #D3E4CD;
+      color: #5A4A4A;
+      box-shadow: 0 4px 0 #B9CDB3;
+    }
+    .cookie-game-btn-secondary:hover { background-color: #C2D6BC; }
+
+    /* Feedback & Hint */
+    .cookie-game-feedback {
+      min-height: 24px;
+      font-size: 18px;
+      font-weight: bold;
+      margin-bottom: 12px;
+    }
+    
+    .cookie-game-feedback.success { color: #4CAF50; }
+    .cookie-game-feedback.error { color: #E57373; }
+
+    .cookie-game-hint-area {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .cookie-game-btn-hint {
+      background-color: #FFE1A8; /* Pastel Yellow/Orange */
+      color: #5A4A4A;
+      border: none;
+      padding: 6px 16px;
+      border-radius: 16px;
+      font-size: 14px;
+      cursor: pointer;
+      display: none; /* Hidden initially */
+      box-shadow: 0 3px 0 #FFC872;
+    }
+    .cookie-game-btn-hint:active { transform: scale(0.95); }
+
+    .cookie-game-hint-text {
+      font-size: 14px;
+      color: #8C7B7B;
+      font-style: italic;
+      background: rgba(255,255,255,0.6);
+      padding: 8px 16px;
+      border-radius: 8px;
+      display: none;
+    }
+
+    /* Effects */
+    @keyframes cookieBounce {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-10px); }
+    }
+    .cookie-game-plate.win {
+      animation: cookieBounce 0.5s ease-in-out 2;
+      box-shadow: 0 0 20px #81C784, inset 0 4px 8px rgba(0,0,0,0.05);
+      border-color: #81C784;
+    }
+
+    /* Responsive */
+    @media (max-width: 480px) {
+      .cookie-game-plate {
+        width: 68px;
+        height: 68px;
+        padding: 6px;
+        gap: 2px;
+      }
+      .cookie-game-cookie {
+        width: 18px;
+        height: 18px;
+      }
+      .cookie-game-title { font-size: 20px; }
+      .cookie-game-sit, .cookie-game-mis { font-size: 14px; }
+    }
+  </style>
+
+  <div class="cookie-game-top-bar">
+    <button class="cookie-game-btn-mute" id="cg-mute-btn" aria-label="Toggle Sound">🔊</button>
+  </div>
+
+  <h2 class="cookie-game-title">สังเกตความไม่เท่ากัน</h2>
+  <p class="cookie-game-sit">ลองมองภาพรวมดูนะ แต่ละจานมีคุกกี้ไม่เท่ากันเลย</p>
+  <p class="cookie-game-mis">ลากคุกกี้ไปใส่จานให้ทุกจานมีจำนวนเท่ากัน</p>
+
+  <div class="cookie-game-board" id="cg-board">
+    <div class="cookie-game-plate" data-index="0"></div>
+    <div class="cookie-game-plate" data-index="1"></div>
+    <div class="cookie-game-plate" data-index="2"></div>
+  </div>
+
+  <div class="cookie-game-actions">
+    <button class="cookie-game-btn cookie-game-btn-primary" id="cg-check-btn">ตรวจคำตอบ</button>
+    <button class="cookie-game-btn cookie-game-btn-secondary" id="cg-reset-btn">เริ่มใหม่</button>
+  </div>
+
+  <div class="cookie-game-feedback" id="cg-feedback"></div>
+
+  <div class="cookie-game-hint-area">
+    <button class="cookie-game-btn-hint" id="cg-hint-btn">ขอความช่วยเหลือ</button>
+    <div class="cookie-game-hint-text" id="cg-hint-text"></div>
+  </div>
+
+  <script>
+    (function() {
+      // Configuration & State
+      const initialDistribution = [6, 2, 4];
+      const targetPerPlate = 4;
+      const totalCookies = 12;
+      
+      let mistakeCount = 0;
+      let hintLevel = 0;
+      const hints = [
+        "ลองเริ่มจากจานที่มีคุกกี้มากที่สุด แล้วคิดว่าจะย้ายไปช่วยจานไหนได้บ้าง",
+        "ลองย้ายคุกกี้จากจานที่มีมาก ไปยังจานที่มีน้อยกว่า",
+        "เป้าหมายคือทำให้ทุกจานมีจำนวนคุกกี้เท่ากัน (รวม 12 ชิ้น 3 จาน = จานละ 4 ชิ้น)"
+      ];
+
+      // Audio System
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      let audioCtx = null;
+      let isMuted = false;
+
+      function initAudio() {
+        if (!audioCtx) {
+          audioCtx = new AudioContext();
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+      }
+
+      function playTone(freqs, type, duration) {
+        if (isMuted) return;
+        initAudio();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        
+        osc.type = type;
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        
+        const now = audioCtx.currentTime;
+        freqs.forEach((f, i) => {
+          osc.frequency.setValueAtTime(f, now + i * (duration / freqs.length));
+        });
+        
+        gain.gain.setValueAtTime(0.1, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        
+        osc.start(now);
+        osc.stop(now + duration);
+      }
+
+      const sounds = {
+        click: () => playTone([600], 'sine', 0.1),
+        wrong: () => playTone([300, 250], 'triangle', 0.4),
+        correct: () => playTone([440, 554, 659, 880], 'sine', 0.6)
+      };
+
+      // DOM Elements
+      const plates = document.querySelectorAll('.cookie-game-plate');
+      const checkBtn = document.getElementById('cg-check-btn');
+      const resetBtn = document.getElementById('cg-reset-btn');
+      const muteBtn = document.getElementById('cg-mute-btn');
+      const feedbackEl = document.getElementById('cg-feedback');
+      const hintBtn = document.getElementById('cg-hint-btn');
+      const hintTextEl = document.getElementById('cg-hint-text');
+
+      // Drag State
+      let draggedCookie = null;
+      let sourcePlate = null;
+      let offsetX = 0;
+      let offsetY = 0;
+
+      // Initialize Game
+      function initGame() {
+        plates.forEach(plate => {
+          plate.innerHTML = '';
+          plate.classList.remove('win');
+        });
+        
+        initialDistribution.forEach((count, plateIndex) => {
+          for (let i = 0; i < count; i++) {
+            createCookie(plates[plateIndex]);
+          }
+        });
+
+        mistakeCount = 0;
+        hintLevel = 0;
+        feedbackEl.textContent = '';
+        feedbackEl.className = 'cookie-game-feedback';
+        hintBtn.style.display = 'none';
+        hintTextEl.style.display = 'none';
+        hintTextEl.textContent = '';
+      }
+
+      function createCookie(parentPlate) {
+        const cookie = document.createElement('div');
+        cookie.className = 'cookie-game-cookie';
+        
+        cookie.addEventListener('pointerdown', onPointerDown);
+        parentPlate.appendChild(cookie);
+      }
+
+      // Drag & Drop Logic (Using Pointer Events and getBoundingClientRect)
+      function onPointerDown(e) {
+        initAudio();
+        if (e.button !== 0 && e.type === 'pointerdown' && e.pointerType === 'mouse') return; // Left click only
+        
+        draggedCookie = e.target;
+        sourcePlate = draggedCookie.parentElement;
+        
+        // Calculate offset
+        const rect = draggedCookie.getBoundingClientRect();
+        offsetX = e.clientX - rect.left;
+        offsetY = e.clientY - rect.top;
+
+        // Visual change
+        draggedCookie.classList.add('dragging');
+        draggedCookie.style.left = e.clientX - offsetX + 'px';
+        draggedCookie.style.top = e.clientY - offsetY + 'px';
+        
+        // Append to body to avoid layout boundary clipping during drag
+        document.body.appendChild(draggedCookie);
+
+        // Capture pointer to track outside bounds
+        draggedCookie.setPointerCapture(e.pointerId);
+
+        draggedCookie.addEventListener('pointermove', onPointerMove);
+        draggedCookie.addEventListener('pointerup', onPointerUp);
+      }
+
+      function onPointerMove(e) {
+        if (!draggedCookie) return;
+        draggedCookie.style.left = e.clientX - offsetX + 'px';
+        draggedCookie.style.top = e.clientY - offsetY + 'px';
+      }
+
+      function onPointerUp(e) {
+        if (!draggedCookie) return;
+
+        draggedCookie.removeEventListener('pointermove', onPointerMove);
+        draggedCookie.removeEventListener('pointerup', onPointerUp);
+        draggedCookie.releasePointerCapture(e.pointerId);
+
+        const pointerX = e.clientX;
+        const pointerY = e.clientY;
+        let targetPlate = null;
+
+        // Check intersection using getBoundingClientRect
+        for (let i = 0; i < plates.length; i++) {
+          const pRect = plates[i].getBoundingClientRect();
+          if (
+            pointerX >= pRect.left &&
+            pointerX <= pRect.right &&
+            pointerY >= pRect.top &&
+            pointerY <= pRect.bottom
+          ) {
+            targetPlate = plates[i];
+            break;
+          }
+        }
+
+        // Cleanup inline styles from dragging
+        draggedCookie.classList.remove('dragging');
+        draggedCookie.style.left = '';
+        draggedCookie.style.top = '';
+
+        if (targetPlate) {
+          targetPlate.appendChild(draggedCookie);
+          sounds.click();
+        } else {
+          // Snap back
+          sourcePlate.appendChild(draggedCookie);
+        }
+
+        draggedCookie = null;
+        sourcePlate = null;
+        
+        // Clear previous feedback on move
+        feedbackEl.textContent = '';
+      }
+
+      // Check Logic
+      function checkAnswer() {
+        initAudio();
+        let isWin = true;
+        
+        plates.forEach(plate => {
+          if (plate.children.length !== targetPerPlate) {
+            isWin = false;
+          }
+        });
+
+        if (isWin) {
+          sounds.correct();
+          feedbackEl.innerHTML = 'ผ่านด่าน<br><small style="font-weight:normal; font-size:14px;">แต่ละจานมี 4 ชิ้น</small>';
+          feedbackEl.className = 'cookie-game-feedback success';
+          plates.forEach(p => p.classList.add('win'));
+          hintBtn.style.display = 'none';
+          hintTextEl.style.display = 'none';
+        } else {
+          sounds.wrong();
+          feedbackEl.textContent = 'ลองใหม่';
+          feedbackEl.className = 'cookie-game-feedback error';
+          
+          mistakeCount++;
+          if (mistakeCount >= 3) {
+            hintBtn.style.display = 'block';
+          }
+        }
+      }
+
+      // Hint Logic
+      function showHint() {
+        sounds.click();
+        if (hintLevel < hints.length) {
+          hintTextEl.textContent = hints[hintLevel];
+          hintTextEl.style.display = 'block';
+          hintLevel++;
+        }
+        if (hintLevel >= hints.length) {
+          hintBtn.style.display = 'none';
+        }
+      }
+
+      // Event Listeners
+      checkBtn.addEventListener('click', () => {
+        sounds.click();
+        checkAnswer();
+      });
+
+      resetBtn.addEventListener('click', () => {
+        sounds.click();
+        initGame();
+      });
+
+      hintBtn.addEventListener('click', showHint);
+
+      muteBtn.addEventListener('click', () => {
+        isMuted = !isMuted;
+        muteBtn.textContent = isMuted ? '🔇' : '🔊';
+      });
+
+      // Start Game
+      initGame();
+    })();
+  </script>
+</div>
